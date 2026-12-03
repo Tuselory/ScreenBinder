@@ -75,7 +75,7 @@ def main():
                     QtCore.QTimer.singleShot(0, window.show_window)
 
     app.applicationStateChanged.connect(on_application_state_changed)
-    # sys.excepthook = crash_handler
+    sys.excepthook = crash_handler
     sys.exit(app.exec_())
 
 if __name__ == '__main__':
