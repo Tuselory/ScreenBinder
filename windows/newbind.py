@@ -21,31 +21,31 @@ class NewBindWindow(QtWidgets.QDialog):
         self.font = font
         self.settings = settings
 
-        theme = self.settings.get("theme")
+        self.theme = self.settings.get("theme")
 
         self.setFixedSize(320, 350)
         self.setWindowTitle("New Bind")
         self.setModal(True)
         self.setStyleSheet(f"""
         QDialog {{
-            background-color: {themes.get_color(theme, "QMainWindow")};
+            background-color: {themes.get_color(self.theme, "QMainWindow")};
         }}
         QLabel {{
             color: #5e5e5e;
         }}
         QMessageBox {{
-            background-color: {themes.get_color(theme, "QMainWindow")};
+            background-color: {themes.get_color(self.theme, "QMainWindow")};
             border: 1px solid #383b4a;
             border-radius: 12px;
         }}
         QMessageBox QLabel {{
-            color: #e6e7ee;
+            color: {themes.get_color(self.theme, "text")};
             background: transparent;
             font-size: 13px;
             padding: 8px;
         }}
         QMessageBox QLabel#qt_msgbox_label {{
-            color: #e6e7ee;
+            color: {themes.get_color(self.theme, "text")};
             font-size: 14px;
             font-weight: 500;
         }}
@@ -53,9 +53,9 @@ class NewBindWindow(QtWidgets.QDialog):
             padding: 10px;
         }}
         QMessageBox QPushButton {{
-            background-color: {themes.get_color(theme, "QPushButton")};
-            color: #e6e7ee;
-            border: 1px solid {themes.get_color(theme, "QPushButton:border")};
+            background-color: {themes.get_color(self.theme, "QPushButton")};
+            color: {themes.get_color(self.theme, "text")};
+            border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};
             border-radius: 7px;
             min-width: 85px;
             min-height: 32px;
@@ -64,27 +64,27 @@ class NewBindWindow(QtWidgets.QDialog):
             font-weight: 600;
         }}
         QMessageBox QPushButton:hover {{
-            background-color: {themes.get_color(theme, "QPushButton:hover")};
-            border-color: {themes.get_color(theme, "QPushButton:hover")};
+            background-color: {themes.get_color(self.theme, "QPushButton:hover")};
+            border-color: {themes.get_color(self.theme, "QPushButton:hover")};
         }}
         QMessageBox QPushButton:pressed {{
-            background-color: {themes.get_color(theme, "QPushButton:hover")};
+            background-color: {themes.get_color(self.theme, "QPushButton:hover")};
         }}
         QMessageBox QPushButton:default {{
-            background-color: {themes.get_color(theme, "QPushButton")};
-            color: white;
-            border: 1px solid {themes.get_color(theme, "QPushButton:border")};
+            background-color: {themes.get_color(self.theme, "QPushButton")};
+            color: {themes.get_color(self.theme, "text")};
+            border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};
         }}
         QMessageBox QPushButton:default:hover {{
-            background-color: {themes.get_color(theme, "QPushButton:hover")};
-            border-color: {themes.get_color(theme, "QPushButton:border")};
+            background-color: {themes.get_color(self.theme, "QPushButton:hover")};
+            border-color: {themes.get_color(self.theme, "QPushButton:border")};
         }}
         QMessageBox QPushButton:focus {{
             outline: none;
-            border: 1px solid {themes.get_color(theme, "QPushButton:border")};
+            border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};
         }}
         QMessageBox QCheckBox {{
-            color: #c5c8d6;
+            color: {themes.get_color(self.theme, "text")};
             spacing: 8px;
         }}
         QMessageBox QCheckBox::indicator {{
@@ -102,35 +102,35 @@ class NewBindWindow(QtWidgets.QDialog):
             border-radius: 4px;
         }}
         QLineEdit {{
-            background-color: #1e202c;
-            color: white;
-            border: 1px solid #7b789c;
+            background-color: {themes.get_color(self.theme, "QLineEdit")};
+            color: {themes.get_color(self.theme, "text")};
+            border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
             border-radius: 10px;
             padding: 5px 14px;
-            selection-color: white;
+            selection-color: {themes.get_color(self.theme, "text")};
         }}
         QLineEdit:hover {{
-            background-color: #1e202c;
-            border: 1px solid #7b789c;
+            background-color: {themes.get_color(self.theme, "QLineEdit")};
+            border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
         }}
         QLineEdit:focus {{
-            background-color: #222533;
-            border: 1px solid #a4a0cd;
+            background-color: {themes.get_color(self.theme, "QLineEdit:focus")};
+            border: 1px solid {themes.get_color(self.theme, "QLineEdit:border:focus")};
         }}
         QComboBox {{
-            background-color: #1d1f28;
-            color: white;
-            border: 1px solid #353849;
+            background-color: {themes.get_color(self.theme, "QPushButton")};
+            color: {themes.get_color(self.theme, "text")};
+            border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};
             border-radius: 10px;
             padding: 5px;
         }}
         QComboBox QAbstractItemView {{
-            background-color: #252834;
-            color: white;
-            selection-background-color: #353b50;
-            border: 1px solid #353849;
+            background-color: {themes.get_color(self.theme, "QComboBox:item:view")};
+            color: {themes.get_color(self.theme, "text")};
+            selection-background-color: {themes.get_color(self.theme, "QComboBox:item:selection")};
+            border: 1px solid {themes.get_color(self.theme, "QComboBox:item:border")};
             outline: none; 
-            selection-color: white; 
+            selection-color: {themes.get_color(self.theme, "text")}; 
         }}
         QComboBox QAbstractItemView::item {{
             height: 35px;
@@ -138,10 +138,10 @@ class NewBindWindow(QtWidgets.QDialog):
             border: none;
         }}
         QComboBox:hover {{
-            background-color: #2d303d
+            background-color: {themes.get_color(self.theme, "QPushButton:hover")};
         }}
         QComboBox QAbstractItemView::item:selected {{
-            background-color: #353b50;
+            background-color: {themes.get_color(self.theme, "QComboBox:item:selected")};
             color: #ffffff;
         }}
         QComboBox QAbstractItemView::indicator {{
@@ -241,23 +241,23 @@ class NewBindWindow(QtWidgets.QDialog):
             self.path_entry.setGeometry(QtCore.QRect(10, 40, 210, 30))
             self.path_entry.setFont(self.font)
             self.path_entry.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-            self.path_entry.setStyleSheet("""
-            QLineEdit {
-                background-color: #1e202c;
-                color: white;
-                border: 1px solid #7b789c;
+            self.path_entry.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                color: {themes.get_color(self.theme, "text")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
                 border-radius: 10px;
                 padding: 5px 14px;
-                selection-color: white;
-            }
-            QLineEdit:hover {
-                background-color: #1e202c;
-                border: 1px solid #7b789c;
-            }
-            QLineEdit:focus {
-                background-color: #222533;
-                border: 1px solid #a4a0cd;
-            }
+                selection-color: {themes.get_color(self.theme, "text")};
+            }}
+            QLineEdit:hover {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
+            }}
+            QLineEdit:focus {{
+                background-color: {themes.get_color(self.theme, "QLineEdit:focus")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border:focus")};
+            }}
             """)
             if getos.os() == "Darwin":
                 self.path_entry.setPlaceholderText(f"/Users/{getpass.getuser()}")
@@ -270,16 +270,17 @@ class NewBindWindow(QtWidgets.QDialog):
             self.btn_browse.setText("Browse...")
             self.btn_browse.setFont(self.font)
             self.btn_browse.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-            self.btn_browse.setStyleSheet("""        
-            QPushButton {
-                background-color: #282836;
-                color: white;
+            self.btn_browse.setStyleSheet(f"""        
+            QPushButton {{
+                background-color: {themes.get_color(self.theme, "QPushButton")};
+                color: {themes.get_color(self.theme, "text")};
                 border-radius: 10px;
-                border: 1px solid #353746;
-            }
-            QPushButton:hover {
-                background-color: #3e3e4f
-            }""")
+                border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};;
+            }}
+            QPushButton:hover {{
+                background-color: {themes.get_color(self.theme, "QPushButton:hover")};
+            }}
+            """)
             self.btn_browse.clicked.connect(self.browse_file)
             self.btn_browse.show()
 
@@ -296,23 +297,23 @@ class NewBindWindow(QtWidgets.QDialog):
             self.dir_path_entry.setGeometry(QtCore.QRect(10, 40, 210, 30))
             self.dir_path_entry.setFont(self.font)
             self.dir_path_entry.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-            self.dir_path_entry.setStyleSheet("""
-            QLineEdit {
-                background-color: #1e202c;
-                color: white;
-                border: 1px solid #7b789c;
+            self.dir_path_entry.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                color: {themes.get_color(self.theme, "text")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
                 border-radius: 10px;
                 padding: 5px 14px;
-                selection-color: white;
-            }
-            QLineEdit:hover {
-                background-color: #1e202c;
-                border: 1px solid #7b789c;
-            }
-            QLineEdit:focus {
-                background-color: #222533;
-                border: 1px solid #a4a0cd;
-            }
+                selection-color: {themes.get_color(self.theme, "text")};
+            }}
+            QLineEdit:hover {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
+            }}
+            QLineEdit:focus {{
+                background-color: {themes.get_color(self.theme, "QLineEdit:focus")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border:focus")};
+            }}
             """)
             if getos.os() == "Darwin":
                 self.dir_path_entry.setPlaceholderText(f"/Users/{getpass.getuser()}")
@@ -325,16 +326,17 @@ class NewBindWindow(QtWidgets.QDialog):
             self.dir_btn_browse.setText("Browse...")
             self.dir_btn_browse.setFont(self.font)
             self.dir_btn_browse.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-            self.dir_btn_browse.setStyleSheet("""        
-            QPushButton {
-                background-color: #282836;
-                color: white;
+            self.dir_btn_browse.setStyleSheet(f"""        
+            QPushButton {{
+                background-color: {themes.get_color(self.theme, "QPushButton")};
+                color: {themes.get_color(self.theme, "text")};
                 border-radius: 10px;
-                border: 1px solid #353746;
-            }
-            QPushButton:hover {
-                background-color: #3e3e4f
-            }""")
+                border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};;
+            }}
+            QPushButton:hover {{
+                background-color: {themes.get_color(self.theme, "QPushButton:hover")};
+            }}
+            """)
             self.dir_btn_browse.clicked.connect(self.browse_dir)
             self.dir_btn_browse.show()
 
@@ -351,23 +353,23 @@ class NewBindWindow(QtWidgets.QDialog):
             self.cmd_line_entry.setGeometry(QtCore.QRect(10, 35, 300, 30))
             self.cmd_line_entry.setFont(self.font)
             self.cmd_line_entry.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-            self.cmd_line_entry.setStyleSheet("""
-            QLineEdit {
-                background-color: #1e202c;
-                color: white;
-                border: 1px solid #7b789c;
+            self.cmd_line_entry.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                color: {themes.get_color(self.theme, "text")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
                 border-radius: 10px;
                 padding: 5px 14px;
-                selection-color: white;
-            }
-            QLineEdit:hover {
-                background-color: #1e202c;
-                border: 1px solid #7b789c;
-            }
-            QLineEdit:focus {
-                background-color: #222533;
-                border: 1px solid #a4a0cd;
-            }
+                selection-color: {themes.get_color(self.theme, "text")};
+            }}
+            QLineEdit:hover {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
+            }}
+            QLineEdit:focus {{
+                background-color: {themes.get_color(self.theme, "QLineEdit:focus")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border:focus")};
+            }}
             """)
             self.cmd_line_entry.setPlaceholderText(f"echo Hello, World")
             self.cmd_line_entry.show()
@@ -375,7 +377,7 @@ class NewBindWindow(QtWidgets.QDialog):
             l2 = QtWidgets.QLabel(self.bind_config_box)
             l2.setGeometry(QtCore.QRect(0, 63, 320, 30))
             l2.setText("Safety Warning:")
-            l2.setStyleSheet("color: yellow")
+            l2.setStyleSheet(f"color: {themes.get_color(self.theme, "WarnText")};")
             l2.setAlignment(QtCore.Qt.AlignCenter)
             l2.setFont(self.font)
             l2.show()
@@ -383,7 +385,7 @@ class NewBindWindow(QtWidgets.QDialog):
             l3 = QtWidgets.QLabel(self.bind_config_box)
             l3.setGeometry(QtCore.QRect(0, 78, 320, 30))
             l3.setText("If you dont know how to use cmd,")
-            l3.setStyleSheet("color: yellow")
+            l3.setStyleSheet(f"color: {themes.get_color(self.theme, "WarnText")}")
             l3.setAlignment(QtCore.Qt.AlignCenter)
             l3.setFont(self.font)
             l3.show()
@@ -391,7 +393,7 @@ class NewBindWindow(QtWidgets.QDialog):
             l4 = QtWidgets.QLabel(self.bind_config_box)
             l4.setGeometry(QtCore.QRect(0, 93, 320, 30))
             l4.setText("dont try to run any commands here")
-            l4.setStyleSheet("color: yellow")
+            l4.setStyleSheet(f"color: {themes.get_color(self.theme, "WarnText")}")
             l4.setAlignment(QtCore.Qt.AlignCenter)
             l4.setFont(self.font)
             l4.show()
@@ -408,23 +410,23 @@ class NewBindWindow(QtWidgets.QDialog):
             self.path_x_entry.setGeometry(QtCore.QRect(7, 35, 150, 30))
             self.path_x_entry.setFont(self.font)
             self.path_x_entry.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-            self.path_x_entry.setStyleSheet("""
-            QLineEdit {
-                background-color: #1e202c;
-                color: white;
-                border: 1px solid #7b789c;
+            self.path_x_entry.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                color: {themes.get_color(self.theme, "text")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
                 border-radius: 10px;
                 padding: 5px 14px;
-                selection-color: white;
-            }
-            QLineEdit:hover {
-                background-color: #1e202c;
-                border: 1px solid #7b789c;
-            }
-            QLineEdit:focus {
-                background-color: #222533;
-                border: 1px solid #a4a0cd;
-            }
+                selection-color: {themes.get_color(self.theme, "text")};
+            }}
+            QLineEdit:hover {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
+            }}
+            QLineEdit:focus {{
+                background-color: {themes.get_color(self.theme, "QLineEdit:focus")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border:focus")};
+            }}
             """)
             self.path_x_entry.setPlaceholderText("X")
             self.path_x_entry.show()
@@ -433,23 +435,23 @@ class NewBindWindow(QtWidgets.QDialog):
             self.path_y_entry.setGeometry(QtCore.QRect(163, 35, 150, 30))
             self.path_y_entry.setFont(self.font)
             self.path_y_entry.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-            self.path_y_entry.setStyleSheet("""
-            QLineEdit {
-                background-color: #1e202c;
-                color: white;
-                border: 1px solid #7b789c;
+            self.path_y_entry.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                color: {themes.get_color(self.theme, "text")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
                 border-radius: 10px;
                 padding: 5px 14px;
-                selection-color: white;
-            }
-            QLineEdit:hover {
-                background-color: #1e202c;
-                border: 1px solid #7b789c;
-            }
-            QLineEdit:focus {
-                background-color: #222533;
-                border: 1px solid #a4a0cd;
-            }
+                selection-color: {themes.get_color(self.theme, "text")};
+            }}
+            QLineEdit:hover {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
+            }}
+            QLineEdit:focus {{
+                background-color: {themes.get_color(self.theme, "QLineEdit:focus")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border:focus")};
+            }}
             """)
             self.path_y_entry.setPlaceholderText("Y")
             self.path_y_entry.show()
@@ -462,56 +464,6 @@ class NewBindWindow(QtWidgets.QDialog):
             l.setFont(self.font)
             l.show()
 
-            if getos.os() == "Darwin":
-                l2 = QtWidgets.QLabel(self.bind_config_box)
-                l2.setGeometry(QtCore.QRect(0, 20, 320, 30))
-                l2.setText("On macOS devices app cant shutdown")
-                l2.setAlignment(QtCore.Qt.AlignCenter)
-                l2.setFont(self.font)
-                l2.setStyleSheet("color: yellow")
-                l2.show()
-
-                l3 = QtWidgets.QLabel(self.bind_config_box)
-                l3.setGeometry(QtCore.QRect(0, 40, 320, 30))
-                l3.setText("without sudo access. Enter password of current")
-                l3.setAlignment(QtCore.Qt.AlignCenter)
-                l3.setFont(self.font)
-                l3.setStyleSheet("color: yellow")
-                l3.show()
-
-                l4 = QtWidgets.QLabel(self.bind_config_box)
-                l4.setGeometry(QtCore.QRect(0, 60, 320, 30))
-                l4.setText("user below.")
-                l4.setAlignment(QtCore.Qt.AlignCenter)
-                l4.setFont(self.font)
-                l4.setStyleSheet("color: yellow")
-                l4.show()
-
-                self.password_entry = QtWidgets.QLineEdit(self.bind_config_box)
-                self.password_entry.setGeometry(QtCore.QRect(10, 85, 300, 30))
-                self.password_entry.setFont(self.font)
-                self.password_entry.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-                self.password_entry.setStyleSheet("""
-                QLineEdit {
-                    background-color: #1e202c;
-                    color: white;
-                    border: 1px solid #7b789c;
-                    border-radius: 10px;
-                    padding: 5px 14px;
-                    selection-color: white;
-                }
-                QLineEdit:hover {
-                    background-color: #1e202c;
-                    border: 1px solid #7b789c;
-                }
-                QLineEdit:focus {
-                    background-color: #222533;
-                    border: 1px solid #a4a0cd;
-                }
-                """)
-                self.password_entry.setPlaceholderText("Password...")
-                self.password_entry.show()
-
         elif action == "Reboot device":
             l = QtWidgets.QLabel(self.bind_config_box)
             l.setGeometry(QtCore.QRect(0, 0, 320, 30))
@@ -519,56 +471,6 @@ class NewBindWindow(QtWidgets.QDialog):
             l.setAlignment(QtCore.Qt.AlignCenter)
             l.setFont(self.font)
             l.show()
-
-            if getos.os() == "Darwin":
-                l2 = QtWidgets.QLabel(self.bind_config_box)
-                l2.setGeometry(QtCore.QRect(0, 20, 320, 30))
-                l2.setText("On macOS devices app cant reboot")
-                l2.setAlignment(QtCore.Qt.AlignCenter)
-                l2.setFont(self.font)
-                l2.setStyleSheet("color: yellow")
-                l2.show()
-
-                l3 = QtWidgets.QLabel(self.bind_config_box)
-                l3.setGeometry(QtCore.QRect(0, 40, 320, 30))
-                l3.setText("without sudo access. Enter password of current")
-                l3.setAlignment(QtCore.Qt.AlignCenter)
-                l3.setFont(self.font)
-                l3.setStyleSheet("color: yellow")
-                l3.show()
-
-                l4 = QtWidgets.QLabel(self.bind_config_box)
-                l4.setGeometry(QtCore.QRect(0, 60, 320, 30))
-                l4.setText("user below.")
-                l4.setAlignment(QtCore.Qt.AlignCenter)
-                l4.setFont(self.font)
-                l4.setStyleSheet("color: yellow")
-                l4.show()
-
-                self.password_entry = QtWidgets.QLineEdit(self.bind_config_box)
-                self.password_entry.setGeometry(QtCore.QRect(10, 85, 300, 30))
-                self.password_entry.setFont(self.font)
-                self.password_entry.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-                self.password_entry.setStyleSheet("""
-                QLineEdit {
-                    background-color: #1e202c;
-                    color: white;
-                    border: 1px solid #7b789c;
-                    border-radius: 10px;
-                    padding: 5px 14px;
-                    selection-color: white;
-                }
-                QLineEdit:hover {
-                    background-color: #1e202c;
-                    border: 1px solid #7b789c;
-                }
-                QLineEdit:focus {
-                    background-color: #222533;
-                    border: 1px solid #a4a0cd;
-                }
-                """)
-                self.password_entry.setPlaceholderText("Password...")
-                self.password_entry.show()
 
         elif action == "Exit current user":
             l = QtWidgets.QLabel(self.bind_config_box)
@@ -599,23 +501,23 @@ class NewBindWindow(QtWidgets.QDialog):
             self.vol_up_per_entry.setGeometry(QtCore.QRect(10, 35, 300, 30))
             self.vol_up_per_entry.setFont(self.font)
             self.vol_up_per_entry.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-            self.vol_up_per_entry.setStyleSheet("""
-            QLineEdit {
-                background-color: #1e202c;
-                color: white;
-                border: 1px solid #7b789c;
+            self.vol_up_per_entry.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                color: {themes.get_color(self.theme, "text")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
                 border-radius: 10px;
                 padding: 5px 14px;
-                selection-color: white;
-            }
-            QLineEdit:hover {
-                background-color: #1e202c;
-                border: 1px solid #7b789c;
-            }
-            QLineEdit:focus {
-                background-color: #222533;
-                border: 1px solid #a4a0cd;
-            }
+                selection-color: {themes.get_color(self.theme, "text")};
+            }}
+            QLineEdit:hover {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
+            }}
+            QLineEdit:focus {{
+                background-color: {themes.get_color(self.theme, "QLineEdit:focus")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border:focus")};
+            }}
             """)
             self.vol_up_per_entry.show()
 
@@ -631,23 +533,23 @@ class NewBindWindow(QtWidgets.QDialog):
             self.vol_down_per_entry.setGeometry(QtCore.QRect(10, 35, 300, 30))
             self.vol_down_per_entry.setFont(self.font)
             self.vol_down_per_entry.setCursor(QtGui.QCursor(QtCore.Qt.PointingHandCursor))
-            self.vol_down_per_entry.setStyleSheet("""
-            QLineEdit {
-                background-color: #1e202c;
-                color: white;
-                border: 1px solid #7b789c;
+            self.vol_down_per_entry.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                color: {themes.get_color(self.theme, "text")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
                 border-radius: 10px;
                 padding: 5px 14px;
-                selection-color: white;
-            }
-            QLineEdit:hover {
-                background-color: #1e202c;
-                border: 1px solid #7b789c;
-            }
-            QLineEdit:focus {
-                background-color: #222533;
-                border: 1px solid #a4a0cd;
-            }
+                selection-color: {themes.get_color(self.theme, "text")};
+            }}
+            QLineEdit:hover {{
+                background-color: {themes.get_color(self.theme, "QLineEdit")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border")};
+            }}
+            QLineEdit:focus {{
+                background-color: {themes.get_color(self.theme, "QLineEdit:focus")};
+                border: 1px solid {themes.get_color(self.theme, "QLineEdit:border:focus")};
+            }}
             """)
             self.vol_down_per_entry.show()
 
@@ -721,17 +623,8 @@ class NewBindWindow(QtWidgets.QDialog):
             self.new_bind = {"bind": bind, "command": action, "used": 0, "status": "Enabled"}
             self.name = name
         elif action == "Shutdown device" or action == "Reboot device":
-            password = self.password_entry.text()
-            if password == "":
-                QtWidgets.QMessageBox.information(self, "", "Password cant be empty")
-                return
-            passcheck = subprocess.run(["sudo", "-S", "-k", "file", "/"], capture_output=True, text=True, input=password+"\n")
-            if passcheck.stdout.strip() == "/: directory":
-                self.new_bind = {"bind": bind, "command": action, "password": password, "used": 0, "status": "Enabled"}
-                self.name = name
-            else:
-                QtWidgets.QMessageBox.information(self, "", "Incorrect password")
-                return
+            self.new_bind = {"bind": bind, "command": action, "used": 0, "status": "Enabled"}
+            self.name = name
         elif action == "Volume up":
             try:
                 p = int(self.vol_up_per_entry.text())
