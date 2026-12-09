@@ -4,7 +4,7 @@ Utility written on python that helps you to bind your keyboard with specific act
 
 # APP USAGE
 
-Before using this app, allow this app to input monitoring and accessibility (Only on macOS, Windows dont need anything).
+Before using this app, allow this app to input monitoring, accessibility and automation (Only on macOS, Windows dont need anything).
 Create new bind by click 'new bind' button in main window.
 Here enter bind name, then setup your hotkey by button below name entry.
 After clicking some keys, they will appear at this button.
