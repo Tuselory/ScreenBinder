@@ -11,6 +11,7 @@ import getos
 import version
 import pynput
 import pyautogui
+import asyncio
 from PyQt5 import QtCore, QtGui, QtWidgets
 from helpers import rsc, svg, themes, tooltiplabel, popup
 from pynput import keyboard
@@ -19,7 +20,8 @@ from windows.newbind import NewBindWindow
 from windows.lastcrashed import LastCrashedWindow
 
 if getos.os() == "Windows":
-    from helpers import audio
+    from winrt.windows.devices.radios import Radio, RadioKind, RadioState, RadioAccessStatus
+    from helpers import wifi
 
 if getos.os() == "Darwin":
     # This is required to stop SIGILL when clicking on dock on macOS
@@ -30,9 +32,34 @@ if getos.os() == "Darwin":
         | Quartz.CGEventMaskBit(Quartz.kCGEventKeyUp)
         | Quartz.CGEventMaskBit(Quartz.kCGEventFlagsChanged))
 
+if getos.os() == "Windows":
+    async def get_wifi_radio():
+        access = await Radio.request_access_async()
+        if access != RadioAccessStatus.ALLOWED:
+            raise RuntimeError(f"Cant access to radio: {access}")
+
+        radios = await Radio.get_radios_async()
+        for radio in radios:
+            if radio.kind == RadioKind.WI_FI:
+                return radio
+        raise RuntimeError("Wi-Fi not found")
+
+    async def set_wifi(enable: bool):
+        radio = await get_wifi_radio()
+        state = RadioState.ON if enable else RadioState.OFF
+        result = await radio.set_state_async(state)
+        if result != RadioAccessStatus.ALLOWED:
+            raise RuntimeError(f"Cant change state: {result}")
+        print(f"Wi-Fi: {radio.state.name}")
+
+    async def toggle_wifi():
+        radio = await get_wifi_radio()
+        await set_wifi(radio.state != RadioState.ON)
+
 class MainWindow(QtWidgets.QMainWindow):
     refresh_signal = QtCore.pyqtSignal()
     tray_signal = QtCore.pyqtSignal()
+    style_signal = QtCore.pyqtSignal()
 
     def __init__(self):
         super().__init__()
@@ -45,20 +72,23 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.refresh_signal.connect(self.refresh_binds_display)
         self.tray_signal.connect(self.create_tray)
+        self.style_signal.connect(self.refresh_style)
 
         self.btn_icon = None
         self.l = None
         self.hotkeys = None
 
         if getos.os() == "Windows":
-            self.audio_controller = audio.VolumeController()
+            self.setWindowIcon(rsc.get_asset_file("assets/icons/icon.ico"))
+            self.wifi = wifi.WiFiController()
 
         self.main_font = QtGui.QFont()
-        self.main_font.setFamily(self.settings.get("font", "DIN Alternate"))
-        self.main_font.setPointSize(self.settings.get("size", 13))
+        self.main_font.setFamily(str(self.settings.get("font", "DIN Alternate")))
+        self.main_font.setPointSize(int(self.settings.get("size", 13)))
 
         self.theme = self.settings.get("theme", "dark")
 
+        self.style_signal.emit()
         self.check_before_start()
         self.tray_signal.emit()
         self.app_ui()
@@ -67,131 +97,55 @@ class MainWindow(QtWidgets.QMainWindow):
         self.show()
 
     def check_before_start(self):
+        if getos.os() == "Darwin":
+            import permissions as perm
+            blocking = []
+            if perm.input_monitoring_status() != "granted":
+                blocking.append(("input", "Input Monitoring (hotkeys)"))
+            if not perm.accessibility_granted():
+                blocking.append(("accessibility", "Accessibility (move mouse)"))
+            if blocking:
+                self.show_perm_errors("\n".join("• " + t for _, t in blocking), blocking)
+
+            QtCore.QTimer.singleShot(800, self.check_automation)
+
         if self.get_is_crashed().get("last_time_crashed"):
             with open(os.path.expanduser("~/ScreenBinder/data/is_crashed.json"), "w") as f:
                 json.dump({"last_time_crashed": False}, f, ensure_ascii=False, indent=4)
             LastCrashedWindow(self, self.settings)
 
+    def check_automation(self):
+        if getos.os() == "Darwin":
+            import permissions as perm
+            subprocess.run(["open", "-g", "-a", "System Events"])
+            st = perm.automation_status(ask=False)
+            if st == "not_asked":
+                st = perm.automation_status(ask=True)
+            if st == "denied":
+                QtWidgets.QMessageBox.information(
+                    self, "", "Automation is denied. Volume, shutdown and lock binds won't work.\n"
+                              "Enable it in System Settings → Privacy & Security → Automation.")
+                perm.open_settings("automation")
+
+    def show_perm_errors(self, n: str, p: list):
+        import permissions as perm
+        d = QtWidgets.QMessageBox(self)
+        d.setText(f"App doesnt have these permissions:\n\n{n}\n\nGrant them in the settings,\nthen restart the app.\nClick any button to open settings.")
+        close_app = d.addButton("Close app", QtWidgets.QMessageBox.ActionRole)
+        open_app = d.addButton("Open app anyway", QtWidgets.QMessageBox.ActionRole)
+        d.exec_()
+
+        if d.clickedButton() == close_app:
+            perm.open_settings(p[0][0])
+            sys.exit(0)
+        elif d.clickedButton() == open_app:
+            perm.open_settings(p[0][0])
+            print("app")
+        else:
+            perm.open_settings(p[0][0])
+            sys.exit(0)
+    
     def app_ui(self):
-        theme = self.settings.get("theme", "dark")
-
-        self.setStyleSheet(f"""
-        QMainWindow{{
-            background-color: {themes.get_color(theme, "QMainWindow")};
-        }}
-        QLabel{{
-            background-color: transparent;
-            color: {themes.get_color(theme, "text")};
-        }}
-        QScrollArea {{
-            background: {themes.get_color(theme, "QScrollArea")};
-            border-radius: 10px;
-            border: 1px solid {themes.get_color(theme, "QScrollArea:border")};
-        }}
-        QScrollArea > QWidget > QWidget {{
-            background: transparent;
-        }}
-        QScrollBar:vertical {{
-            background: transparent;
-            width: 8px;
-        }}
-        QScrollBar::handle:vertical {{
-            background: {themes.get_color(theme, "QScrollArea:handle")};
-            border-radius: 4px;
-            min-height: 30px;
-        }}
-        QScrollBar::handle:vertical:hover {{
-            background: {themes.get_color(theme, "QScrollArea:handle:hover")};
-        }}
-        QScrollBar::add-line:vertical,
-        QScrollBar::sub-line:vertical {{
-            height: 0px;
-            background: transparent;
-            border: none;
-        }}
-        QScrollBar::add-page:vertical,
-        QScrollBar::sub-page:vertical {{
-            background: transparent;
-        }}
-        QMessageBox {{
-            background-color: {themes.get_color(theme, "QMainWindow")};
-            border: 1px solid #383b4a;
-            border-radius: 12px;
-        }}
-        QMessageBox QLabel {{
-            color: {themes.get_color(theme, "text")};
-            background: transparent;
-            font-size: 13px;
-            padding: 8px;
-        }}
-        QMessageBox QLabel#qt_msgbox_label {{
-            color: {themes.get_color(theme, "text")};
-            font-size: 14px;
-            font-weight: 500;
-        }}
-        QMessageBox QLabel#qt_msgboxex_icon_label {{
-            padding: 10px;
-        }}
-        QMessageBox QPushButton {{
-            background-color: {themes.get_color(theme, "QPushButton")};
-            color: {themes.get_color(theme, "text")};
-            border: 1px solid {themes.get_color(theme, "QPushButton:border")};
-            border-radius: 7px;
-            min-width: 85px;
-            min-height: 32px;
-            padding: 0px 14px;
-            font-size: 12px;
-            font-weight: 600;
-        }}
-        QMessageBox QPushButton:hover {{
-            background-color: {themes.get_color(theme, "QPushButton:hover")};
-            border-color: {themes.get_color(theme, "QPushButton:hover")};
-        }}
-        QMessageBox QPushButton:pressed {{
-            background-color: {themes.get_color(theme, "QPushButton:hover")};
-        }}
-        QMessageBox QPushButton:default {{
-            background-color: {themes.get_color(theme, "QPushButton")};
-            color: white;
-            border: 1px solid {themes.get_color(theme, "QPushButton:border")};
-        }}
-        QMessageBox QPushButton:default:hover {{
-            background-color: {themes.get_color(theme, "QPushButton:hover")};
-            border-color: {themes.get_color(theme, "QPushButton:border")};
-        }}
-        QMessageBox QPushButton:focus {{
-            outline: none;
-            border: 1px solid {themes.get_color(theme, "QPushButton:border")};
-        }}
-        QMessageBox QCheckBox {{
-            color: {themes.get_color(theme, "text")};
-            spacing: 8px;
-        }}
-        QMessageBox QCheckBox::indicator {{
-            width: 15px;
-            height: 15px;
-        }}
-        QMessageBox QCheckBox::indicator:unchecked {{
-            background-color: #292c3b;
-            border: 1px solid #555a70;
-            border-radius: 4px;
-        }}
-        QMessageBox QCheckBox::indicator:checked {{
-            background-color: #5268d8;
-            border: 1px solid #7185ff;
-            border-radius: 4px;
-        }}
-        QPushButton {{
-            background-color: {themes.get_color(theme, "QPushButton")};
-            color: {themes.get_color(theme, "text")};
-            border-radius: 10px;
-            border: 1px solid {themes.get_color(theme, "QPushButton:border")};;
-        }}
-        QPushButton:hover {{
-            background-color: {themes.get_color(theme, "QPushButton:hover")};
-        }}
-        """)
-
         f = QtGui.QFont(self.main_font)
         f.setPointSize(20)
 
@@ -229,12 +183,145 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings_btn.clicked.connect(lambda: SettingsWindow(self, self.main_font, self.settings, self.change_settings))
 
     def change_settings(self, new):
-        print(new)
         self.settings = new
+
+        self.theme = self.settings.get("theme", "dark")
+        self.main_font.setFamily(str(self.settings.get("font", "DIN Alternate")))
+        self.main_font.setPointSize(int(self.settings.get("size", 13)))
+
         self.save_settings()
-        self.tray = None
-        executable = os.path.abspath(sys.argv[0])
-        os.execl(executable, executable, *sys.argv[1:])
+
+        f = QtGui.QFont(self.main_font)
+        f.setPointSize(20)
+
+        self.new_bind_button.setFont(self.main_font)
+        self.label_current_binds.setFont(f)
+
+        self.style_signal.emit()
+        self.refresh_icons()
+        self.refresh_signal.emit()
+
+    def refresh_style(self):
+        self.setStyleSheet(f"""
+                QMainWindow{{
+                    background-color: {themes.get_color(self.theme, "QMainWindow")};
+                }}
+                QLabel{{
+                    background-color: transparent;
+                    color: {themes.get_color(self.theme, "text")};
+                }}
+                QScrollArea {{
+                    background: {themes.get_color(self.theme, "QScrollArea")};
+                    border-radius: 10px;
+                    border: 1px solid {themes.get_color(self.theme, "QScrollArea:border")};
+                }}
+                QScrollArea > QWidget > QWidget {{
+                    background: transparent;
+                }}
+                QScrollBar:vertical {{
+                    background: transparent;
+                    width: 8px;
+                }}
+                QScrollBar::handle:vertical {{
+                    background: {themes.get_color(self.theme, "QScrollArea:handle")};
+                    border-radius: 4px;
+                    min-height: 30px;
+                }}
+                QScrollBar::handle:vertical:hover {{
+                    background: {themes.get_color(self.theme, "QScrollArea:handle:hover")};
+                }}
+                QScrollBar::add-line:vertical,
+                QScrollBar::sub-line:vertical {{
+                    height: 0px;
+                    background: transparent;
+                    border: none;
+                }}
+                QScrollBar::add-page:vertical,
+                QScrollBar::sub-page:vertical {{
+                    background: transparent;
+                }}
+                QMessageBox {{
+                    background-color: {themes.get_color(self.theme, "QMainWindow")};
+                    border: 1px solid #383b4a;
+                    border-radius: 12px;
+                }}
+                QMessageBox QLabel {{
+                    color: {themes.get_color(self.theme, "text")};
+                    background: transparent;
+                    font-size: 13px;
+                    padding: 8px;
+                }}
+                QMessageBox QLabel#qt_msgbox_label {{
+                    color: {themes.get_color(self.theme, "text")};
+                    font-size: 14px;
+                    font-weight: 500;
+                }}
+                QMessageBox QLabel#qt_msgboxex_icon_label {{
+                    padding: 10px;
+                }}
+                QMessageBox QPushButton {{
+                    background-color: {themes.get_color(self.theme, "QPushButton")};
+                    color: {themes.get_color(self.theme, "text")};
+                    border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};
+                    border-radius: 7px;
+                    min-width: 85px;
+                    min-height: 32px;
+                    padding: 0px 14px;
+                    font-size: 12px;
+                    font-weight: 600;
+                }}
+                QMessageBox QPushButton:hover {{
+                    background-color: {themes.get_color(self.theme, "QPushButton:hover")};
+                    border-color: {themes.get_color(self.theme, "QPushButton:hover")};
+                }}
+                QMessageBox QPushButton:pressed {{
+                    background-color: {themes.get_color(self.theme, "QPushButton:hover")};
+                }}
+                QMessageBox QPushButton:default {{
+                    background-color: {themes.get_color(self.theme, "QPushButton")};
+                    color: white;
+                    border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};
+                }}
+                QMessageBox QPushButton:default:hover {{
+                    background-color: {themes.get_color(self.theme, "QPushButton:hover")};
+                    border-color: {themes.get_color(self.theme, "QPushButton:border")};
+                }}
+                QMessageBox QPushButton:focus {{
+                    outline: none;
+                    border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};
+                }}
+                QMessageBox QCheckBox {{
+                    color: {themes.get_color(self.theme, "text")};
+                    spacing: 8px;
+                }}
+                QMessageBox QCheckBox::indicator {{
+                    width: 15px;
+                    height: 15px;
+                }}
+                QMessageBox QCheckBox::indicator:unchecked {{
+                    background-color: #292c3b;
+                    border: 1px solid #555a70;
+                    border-radius: 4px;
+                }}
+                QMessageBox QCheckBox::indicator:checked {{
+                    background-color: #5268d8;
+                    border: 1px solid #7185ff;
+                    border-radius: 4px;
+                }}
+                QPushButton {{
+                    background-color: {themes.get_color(self.theme, "QPushButton")};
+                    color: {themes.get_color(self.theme, "text")};
+                    border-radius: 10px;
+                    border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};;
+                }}
+                QPushButton:hover {{
+                    background-color: {themes.get_color(self.theme, "QPushButton:hover")};
+                }}
+                """)
+
+    def refresh_icons(self):
+        self.new_bind_button.setIcon(svg.get_svg(rsc.get_asset_file("assets/svg/plus.svg"), color="#ffffff"))
+        self.settings_btn.setIcon(svg.get_svg(rsc.get_asset_file("assets/svg/settings.svg"), color="#d6d6d6"))
 
     def get_is_crashed(self):
         if os.path.exists(os.path.expanduser("~/ScreenBinder/data/is_crashed.json")):
@@ -289,7 +376,6 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.refresh_signal.emit()
 
     def refresh_binds_display(self):
-        print("refresh")
         while self.binds_layout.count():
             item = self.binds_layout.takeAt(0)
             w = item.widget()
@@ -415,7 +501,6 @@ class MainWindow(QtWidgets.QMainWindow):
                         bind_for_pynput += f"{letter}"
 
             bind_for_pynput = bind_for_pynput.lower()
-            print(bind_for_pynput)
 
             bind_frame = QtWidgets.QFrame()
             bind_frame.setFixedSize(863, 50)
@@ -590,8 +675,6 @@ class MainWindow(QtWidgets.QMainWindow):
                 val = (self.binds.get(b).get("x"), self.binds.get(b).get("y"))
             elif action == "Volume up" or action == "Volume down":
                 val = self.binds.get(b).get("percent")
-            elif action == "Shutdown device" or action == "Reboot device" and getos.os() == "Darwin":
-                val = self.binds.get(b).get("password")
 
             if self.binds.get(b).get("status") == "Enabled":
                 self.create_executor(bind_for_pynput, action, val, b)
@@ -629,22 +712,24 @@ class MainWindow(QtWidgets.QMainWindow):
             if getos.os() == "Darwin":
                 self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), subprocess.run(["osascript", "-e", f"set volume output volume ((output volume of (get volume settings)) + {value})"]))
             else:
-                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), self.audio_controller.increase(value))
+                new = int(65536 / value)
+                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), subprocess.run([rsc.get_asset_file("assets/nircmd/nircmd.exe"), "changesysvolume", f"{new}"]))
         elif action == "Volume down":
             if getos.os() == "Darwin":
                 self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), subprocess.run(["osascript", "-e", f"set volume output volume ((output volume of (get volume settings)) - {value})"]))
             else:
-                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), self.audio_controller.decrease(value))
+                new = int(65536 / value)
+                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), subprocess.run([rsc.get_asset_file("assets/nircmd/nircmd.exe"), "changesysvolume", f"{-new}"]))
         elif action == "Shutdown device":
             if getos.os() == "Windows":
                 self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), os.system("shutdown /s /t 0"))
             else:
-                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), subprocess.run(["sudo", "-S", "-k", "shutdown", "-h", "now"], text=True, input=value+"\n"))
+                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), subprocess.run(["osascript", "-e", 'tell application "System Events" to shut down']))
         elif action == "Reboot device":
             if getos.os() == "Windows":
                 self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), os.system("shutdown /r /t 0"))
             else:
-                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), subprocess.run(["sudo", "-S", "-k", "shutdown", "-r", "now"], text=True, input=value+"\n"))
+                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), subprocess.run(["osascript", "-e", 'tell application "System Events" to restart']))
         elif action == "Exit current user":
             if getos.os() == "Windows":
                 self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), ctypes.windll.user32.LockWorkStation())
@@ -652,9 +737,9 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), subprocess.run(["osascript", "-e", 'tell application "System Events" to keystroke "q" using {control down, command down}']))
         elif action == "Disable / Enable Wi-Fi":
             if getos.os() == "Windows":
-                pass
+                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), asyncio.run(toggle_wifi()))
             else:
-                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), self.disable_enable_wifi_macos)
+                self.for_hotkeys[bind] = lambda: (self.increase_used_value(name), self.disable_enable_wifi_macos())
 
     def disable_enable_wifi_macos(self):
         if subprocess.run(["networksetup", "-getairportpower", "en0"], capture_output=True, text=True).stdout.strip() == "Wi-Fi Power (en0): On":
@@ -668,6 +753,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.refresh_signal.emit()
 
     def start_listener(self):
+        self.hotkey_objs = getattr(self, "hotkey_objs", [])
+        if getos.os() == "Darwin":
+            import permissions as perm
+            if perm.input_monitoring_status() != "granted" or not perm.accessibility_granted():
+                print("Listener not started: missing permissions")
+                self.listener = None
+                return
+
         self.listener = pynput.keyboard.Listener(
             on_press=self._on_press,
             on_release=self._on_release,
