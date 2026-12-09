@@ -1,10 +1,10 @@
 
+import getos
 from PyQt5 import QtWidgets, QtCore, QtGui
 from helpers import themes, rsc, svg
 
 class ConfigPopup(QtWidgets.QFrame):
     action = QtCore.pyqtSignal(str, str)
-
     def __init__(self, font, settings, func, status, name):
         super().__init__()
 
@@ -12,10 +12,10 @@ class ConfigPopup(QtWidgets.QFrame):
         self.theme = settings.get("theme")
         self.name = name
 
-        self.setWindowFlags(
-            QtCore.Qt.Popup |
-            QtCore.Qt.FramelessWindowHint
-        )
+        if getos.os() == "Windows":
+            self.setWindowFlags(QtCore.Qt.FramelessWindowHint | QtCore.Qt.Popup | QtCore.Qt.Tool)
+        else:
+            self.setWindowFlags(QtCore.Qt.FramelessWindowHint | QtCore.Qt.Popup)
 
         self.layout = QtWidgets.QVBoxLayout(self)
         self.layout.setContentsMargins(0, 0, 0, 0)
@@ -29,7 +29,7 @@ class ConfigPopup(QtWidgets.QFrame):
 
         QPushButton {{
             border: none;
-            color: white;
+            color: {themes.get_color(self.theme, "text")};
             text-align: left;
             background: transparent;
         }}
