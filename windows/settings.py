@@ -2,6 +2,7 @@
 # Settings window
 # Set up your settings here
 
+import version
 from PyQt5 import QtCore, QtGui, QtWidgets
 from helpers import themes, rsc, svg
 
@@ -20,9 +21,15 @@ class SettingsWindow(QtWidgets.QDialog):
         self.settings = settings
         self.font = font
 
+        self.do_check = True
+
         self.current_theme = settings.get("theme", "dark")
         self.current_font = settings.get("font", "DIN Alternate")
         self.current_size = settings.get("size", 13)
+
+        self.current_theme_ = self.current_theme
+        self.current_font_ = self.current_font
+        self.current_size_ = self.current_size
 
         self.theme = self.settings.get("theme", "dark")
 
@@ -31,19 +38,19 @@ class SettingsWindow(QtWidgets.QDialog):
             background-color: {themes.get_color(self.theme, "QMainWindow")}
         }}
         QComboBox {{
-            background-color: #1d1f28;
-            color: white;
-            border: 1px solid #353849;
+            background-color: {themes.get_color(self.theme, "QPushButton")};
+            color: {themes.get_color(self.theme, "text")};
+            border: 1px solid {themes.get_color(self.theme, "QPushButton:border")};
             border-radius: 10px;
             padding: 5px;
         }}
         QComboBox QAbstractItemView {{
-            background-color: #252834;
-            color: white;
-            selection-background-color: #353b50;
-            border: 1px solid #353849;
+            background-color: {themes.get_color(self.theme, "QComboBox:item:view")};
+            color: {themes.get_color(self.theme, "text")};
+            selection-background-color: {themes.get_color(self.theme, "QComboBox:item:selection")};
+            border: 1px solid {themes.get_color(self.theme, "QComboBox:item:border")};
             outline: none; 
-            selection-color: white; 
+            selection-color: {themes.get_color(self.theme, "text")}; 
         }}
         QComboBox QAbstractItemView::item {{
             height: 35px;
@@ -51,10 +58,10 @@ class SettingsWindow(QtWidgets.QDialog):
             border: none;
         }}
         QComboBox:hover {{
-            background-color: #2d303d
+            background-color: {themes.get_color(self.theme, "QPushButton:hover")};
         }}
         QComboBox QAbstractItemView::item:selected {{
-            background-color: #353b50;
+            background-color: {themes.get_color(self.theme, "QComboBox:item:selected")};
             color: #ffffff;
         }}
         QComboBox QAbstractItemView::indicator {{
@@ -111,8 +118,15 @@ class SettingsWindow(QtWidgets.QDialog):
         btn = QtWidgets.QPushButton(self)
         btn.setGeometry(10, 225, 260, 30)
         btn.setFont(self.font)
-        btn.setText("Save")
+        btn.setIcon(svg.get_svg(rsc.get_asset_file("assets/svg/check.svg"), color="#ffffff"))
+        btn.setText("Save settings")
         btn.clicked.connect(self.save_settings)
+
+        version_label = QtWidgets.QLabel(self)
+        version_label.setGeometry(0, 260, 280, 30)
+        version_label.setText(f"App version: {version.version()}")
+        version_label.setFont(self.font)
+        version_label.setAlignment(QtCore.Qt.AlignCenter)
 
     def change_current_theme(self):
         self.current_theme = self.theme_menu.currentText().lower()
@@ -124,8 +138,21 @@ class SettingsWindow(QtWidgets.QDialog):
         self.current_size = int(self.font_size_menu.currentText())
 
     def save_settings(self):
-        self.settings["theme"] = self.current_theme
-        self.settings["font"] = self.current_font
-        self.settings["size"] = self.current_size
-        self.changed_settings.emit(self.settings)
-        self.close()
+        if self.current_theme_ != self.current_theme or self.current_font_ != self.current_font or self.current_size_ != self.current_size:
+            self.settings["theme"] = self.current_theme
+            self.settings["font"] = self.current_font
+            self.settings["size"] = self.current_size
+            self.changed_settings.emit(self.settings)
+            self.do_check = False
+            self.close()
+        else:
+            QtWidgets.QMessageBox.information(self, "Warning", "You dont have changed settings.")
+
+    def closeEvent(self, event):
+        if self.current_theme_ != self.current_theme or self.current_font_ != self.current_font or self.current_size_ != self.current_size:
+            if self.do_check:
+                if QtWidgets.QMessageBox.question(self, "Warning", "You have unsaved settings.\nAre you sure want to quit settings?") == QtWidgets.QMessageBox.Yes:
+                    self.do_check = False
+                    self.close()
+                else:
+                    event.ignore()
