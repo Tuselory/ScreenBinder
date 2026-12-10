@@ -40,4 +40,14 @@ Then dont forget to enable protection by typing in terminal: sudo spctl --master
 
 Before enabling protection, make sure that you opened the app at least ONE time.
 
+# Credits
 
+All icons except app icon are by lucide.dev.
+
+Nircmd.exe by NirSoft
+
+Full source code by Tuseloryy.
+
+permissions.py by Claude.
+
+bindbtn.py by Gemini & Tuseloryy.
