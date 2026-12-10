@@ -44,7 +44,7 @@ Before enabling protection, make sure that you opened the app at least ONE time.
 
 All icons except app icon are by lucide.dev.
 
-Nircmd.exe by NirSoft
+Nircmd.exe by NirSoftю
 
 Full source code by Tuseloryy.
 
