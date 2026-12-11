@@ -580,9 +580,14 @@ class NewBindWindow(QtWidgets.QDialog):
             if not os.path.exists(path):
                 QtWidgets.QMessageBox.information(self, "", f"File:\n{path}\n does not exist.")
                 return
-            if os.path.isdir(path):
-                QtWidgets.QMessageBox.information(self, "", f"{path}\nis not a valid file.")
-                return
+            if getos.os() == "Darwin":
+                if os.path.isdir(path) and not path.endswith(".app"):
+                    QtWidgets.QMessageBox.information(self, "", f"{path}\nis not a valid file.")
+                    return
+            else:
+                if os.path.isdir(path):
+                    QtWidgets.QMessageBox.information(self, "", f"{path}\nis not a valid file.")
+                    return
             self.new_bind = {"bind": bind, "command": action, "path": path, "used": 0, "status": "Enabled"}
             self.name = name
         elif action == "Open folder":
@@ -590,9 +595,14 @@ class NewBindWindow(QtWidgets.QDialog):
             if not os.path.exists(path):
                 QtWidgets.QMessageBox.information(self, "", f"Folder:\n{path}\n does not exist.")
                 return
-            if not os.path.isdir(path):
-                QtWidgets.QMessageBox.information(self, "", f"{path}\nis not a valid folder.")
-                return
+            if getos.os() == "Darwin":
+                if os.path.isdir(path) and path.endswith(".app"):
+                    QtWidgets.QMessageBox.information(self, "", f"{path}\nis not a valid file.")
+                    return
+            else:
+                if os.path.isdir(path):
+                    QtWidgets.QMessageBox.information(self, "", f"{path}\nis not a valid file.")
+                    return
             self.new_bind = {"bind": bind, "command": action, "path": path, "used": 0, "status": "Enabled"}
             self.name = name
         elif action == "Write command in terminal / cmd":
